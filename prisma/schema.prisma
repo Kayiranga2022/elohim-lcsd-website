@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum Role {
+  admin
+  editor
+  viewer
+}
+
+enum ProjectStatus {
+  planning
+  active
+  completed
+  on_hold
+}
+
+enum DonationType {
+  one_time
+  monthly
+}
+
+enum DonationStatus {
+  pending
+  completed
+  failed
+  refunded
+}
+
+enum GalleryType {
+  image
+  video
+}
+
+enum EventRSVPAttendanceType {
+  in_person
+  virtual
+}
+
+enum VolunteerStatus {
+  pending
+  approved
+  rejected
+}
+
+enum JobApplicationStatus {
+  pending
+  reviewed
+  interviewed
+  hired
+  rejected
+}
+
+enum PartnershipStatus {
+  pending
+  contacted
+  meeting_scheduled
+  partnership_formed
+  declined
+}
+
+enum ContactMessageStatus {
+  unread
+  read
+  replied
+}
+
+// Models
+
+model users {
+  id         Int      @id @default(autoincrement())
+  username   String   @unique
+  email      String   @unique
+  password   String
+  role       Role     @default(viewer)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model projects {
+  id          Int           @id @default(autoincrement())
+  title       String
+  description String
+  category    String
+  location    String
+  donor       String?
+  start_date  DateTime
+  end_date    DateTime?
+  status      ProjectStatus @default(planning)
+  images      Json?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  gallery   gallery[]   @relation("ProjectGallery")
+  donations donations[] @relation("ProjectDonations")
+}
+
+model donations {
+  id                Int            @id @default(autoincrement())
+  stripe_payment_id String?        @unique
+  amount            Decimal        @db.Decimal(10, 2)
+  currency          String         @default("USD")
+  donor_name        String?
+  donor_email       String?
+  donor_phone       String?
+  donation_type     DonationType   @default(one_time)
+  project_id        Int?
+  status            DonationStatus @default(pending)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  project projects? @relation(fields: [project_id], references: [id], onDelete: SetNull, name: "ProjectDonations")
+}
+
+model events {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  event_date  DateTime
+  location    String
+  image       String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  gallery     gallery[]     @relation("EventGallery")
+  event_rsvps event_rsvps[]
+}
+
+model event_rsvps {
+  id                   Int                     @id @default(autoincrement())
+  event_id             Int
+  name                 String
+  email                String
+  phone                String?
+  attendance_type      EventRSVPAttendanceType @default(in_person)
+  special_requirements String?
+
+  created_at DateTime @default(now())
+
+  event events @relation(fields: [event_id], references: [id], onDelete: Cascade)
+}
+
+model news {
+  id           Int      @id @default(autoincrement())
+  title        String
+  content      String
+  excerpt      String?
+  image        String?
+  author       String
+  published_at DateTime
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model albums {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String?
+  cover_image String?
+  media_count Int     @default(0)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  gallery gallery[] @relation("AlbumGallery")
+}
+
+model gallery {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  type        GalleryType
+  file_path   String
+  album_id    Int?
+  project_id  Int?
+  event_id    Int?
+
+  created_at DateTime @default(now())
+
+  album   albums?   @relation(fields: [album_id], references: [id], onDelete: SetNull, name: "AlbumGallery")
+  project projects? @relation(fields: [project_id], references: [id], onDelete: SetNull, name: "ProjectGallery")
+  event   events?   @relation(fields: [event_id], references: [id], onDelete: SetNull, name: "EventGallery")
+}
+
+model resources {
+  id          Int     @id @default(autoincrement())
+  title       String
+  description String?
+  category    String
+  file_path   String
+  file_type   String
+  file_size   BigInt  @default(0)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model contact_messages {
+  id      Int                  @id @default(autoincrement())
+  name    String
+  email   String
+  phone   String?
+  subject String?
+  message String
+  status  ContactMessageStatus @default(unread)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model volunteers {
+  id           Int             @id @default(autoincrement())
+  name         String
+  email        String
+  phone        String?
+  skills       String?
+  availability String?
+  experience   String?
+  motivation   String?
+  status       VolunteerStatus @default(pending)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model job_applications {
+  id           Int                  @id @default(autoincrement())
+  job_id       String
+  first_name   String
+  last_name    String
+  email        String
+  phone        String?
+  cover_letter String?
+  experience   String?
+  education    String?
+  availability String?
+  resume_path  String?
+  status       JobApplicationStatus @default(pending)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model partnerships {
+  id                Int               @id @default(autoincrement())
+  organization_name String
+  contact_name      String
+  email             String
+  phone             String?
+  organization_type String?
+  partnership_type  String?
+  description       String?
+  website           String?
+  status            PartnershipStatus @default(pending)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}

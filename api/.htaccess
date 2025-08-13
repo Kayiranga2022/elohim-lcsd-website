@@ -1,0 +1,10 @@
+# Turn on the rewrite engine
+RewriteEngine On
+
+# Ensure a file or directory does not exist at the requested URL.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# If the URL is not a real file or directory, redirect it to server.php
+# The 'L' flag makes this the last rule to be processed.
+RewriteRule ^ server.php [L]
