@@ -1,4 +1,8 @@
 <?php
+// Note: This assumes you have 'update' methods in your Gallery and Album models.
+// For example, in your Gallery model, you would have a public function update() that
+// takes an ID and the new data to modify a record in the database.
+
 class GalleryController {
     private $db;
     private $gallery;
@@ -10,6 +14,7 @@ class GalleryController {
         $this->album = new Album($db);
     }
 
+    // Read Operations (Already present)
     public function getAllMedia() {
         $stmt = $this->gallery->getAll();
         $media = [];
@@ -46,6 +51,7 @@ class GalleryController {
         echo json_encode($media);
     }
 
+    // Create Operations (Already present)
     public function createAlbum() {
         $data = json_decode(file_get_contents("php://input"));
 
@@ -82,6 +88,34 @@ class GalleryController {
         }
     }
 
+    // Update Operations (New)
+    public function updateAlbum($id) {
+        $data = json_decode(file_get_contents("php://input"));
+        
+        // Pass the ID and the data to the album model's update method
+        if ($this->album->update($id, $data)) {
+            http_response_code(200);
+            echo json_encode(["message" => "Album updated successfully"]);
+        } else {
+            http_response_code(503);
+            echo json_encode(["message" => "Unable to update album"]);
+        }
+    }
+    
+    public function updateMedia($id) {
+        $data = json_decode(file_get_contents("php://input"));
+
+        // Pass the ID and the data to the gallery model's update method
+        if ($this->gallery->update($id, $data)) {
+            http_response_code(200);
+            echo json_encode(["message" => "Media updated successfully"]);
+        } else {
+            http_response_code(503);
+            echo json_encode(["message" => "Unable to update media"]);
+        }
+    }
+
+    // Delete Operations (Already present)
     public function deleteMedia($id) {
         if ($this->gallery->delete($id)) {
             http_response_code(200);
@@ -102,4 +136,3 @@ class GalleryController {
         }
     }
 }
-?>

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import { Users, Heart, Handshake, Clock, MapPin, CheckCircle, Building, Globe, Award } from "lucide-react"
+import { Users, Heart, Handshake, Clock, MapPin, CheckCircle, Building, Globe, Award, DollarSign } from 'lucide-react';
 
 // Mock components to replace the ones from the user's provided code
 const Header = () => (
@@ -22,9 +22,9 @@ const Header = () => (
       <h1 className="text-xl font-bold text-gray-900">ELOHIM-LCSD</h1>
       <nav>
         <ul className="flex space-x-4">
-          <li><a href="#" className="text-gray-600 hover:text-green-600">Home</a></li>
-          <li><a href="#" className="text-gray-600 hover:text-green-600">About Us</a></li>
-          <li><a href="#" className="text-green-600 font-semibold">Get Involved</a></li>
+          <li><a href="/" className="text-gray-600 hover:text-green-600">Home</a></li>
+          <li><a href="/about" className="text-gray-600 hover:text-green-600">About Us</a></li>
+          <li><a href="/get-involved" className="text-green-600 font-semibold">Get Involved</a></li>
         </ul>
       </nav>
     </div>
@@ -40,7 +40,7 @@ const Footer = () => (
 );
 
 // We are defining a mock `useSearchParams` hook to make the code runnable in this environment.
-// In a real Next.js app, this would be imported from "next/navigation".
+// In a real app, this would be imported from "next/navigation".
 const useSearchParams = () => {
   const [params, setParams] = useState(new URLSearchParams());
   useEffect(() => {
@@ -52,6 +52,12 @@ const useSearchParams = () => {
     get: (key: string) => params.get(key)
   };
 };
+
+// Define the Project type to match the expected API response
+interface Project {
+  id: string | number;
+  title: string;
+}
 
 export default function GetInvolvedPage() {
   const searchParams = useSearchParams()
@@ -75,14 +81,48 @@ export default function GetInvolvedPage() {
     description: "",
     website: "",
   })
+
+  const [donationForm, setDonationForm] = useState({
+    donorName: "",
+    donorEmail: "",
+    donorPhone: "",
+    amount: "50",
+    frequency: "one-time",
+    projectId: "", // Updated to an empty string to represent no selection
+  });
+
   const [submitStatus, setSubmitStatus] = useState<{ type: "success" | "error" | null; message: string }>({
     type: null,
     message: "",
   })
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // State to hold the fetched projects
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+
+  // useEffect hook to fetch projects from the API
+  useEffect(() => {
+    async function fetchProjects() {
+      try {
+        const response = await fetch("http://localhost:8080/elohim-lcsd-website/api/projects");
+        if (!response.ok) {
+          throw new Error("Failed to fetch projects");
+        }
+        const data: Project[] = await response.json();
+        // Add a "General Fund" option to the fetched projects
+        const projectsWithGeneralFund = [...data, { id: "general", title: "General Fund" }];
+        setProjects(projectsWithGeneralFund);
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      } finally {
+        setProjectsLoading(false);
+      }
+    }
+    fetchProjects();
+  }, []);
 
   useEffect(() => {
-    // Small delay to ensure the search params are ready before reading.
     setTimeout(() => {
       const tab = searchParams.get("tab")
       if (tab && ["volunteer", "partner", "donate"].includes(tab)) {
@@ -144,20 +184,27 @@ export default function GetInvolvedPage() {
   ]
 
   const handleVolunteerSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     setIsSubmitting(true);
     try {
-      // THIS IS THE MODIFIED BLOCK:
-      // Instead of a real fetch call, we're simulating a successful response.
-      // This allows the front-end to work while you fix the back-end route.
-      console.log("Submitting volunteer form:", volunteerForm);
-      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate a 1.5 second API call
-      console.log("Volunteer form submitted successfully (simulated).");
+      const apiUrl = "http://localhost:8080/elohim-lcsd-website/api/volunteers";
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(volunteerForm),
+      });
 
+      if (!response.ok) {
+        throw new Error("Network response was not ok");
+      }
+
+      console.log("Volunteer form submitted successfully.");
       setSubmitStatus({
         type: "success",
         message: "Thank you for your volunteer application! We will contact you soon.",
-      })
+      });
       setVolunteerForm({
         name: "",
         email: "",
@@ -166,28 +213,19 @@ export default function GetInvolvedPage() {
         availability: "",
         experience: "",
         motivation: "",
-      })
+      });
     } catch (error) {
       console.error("Submission error:", error);
-      setSubmitStatus({ type: "error", message: "There was an error submitting your application. Please try again." })
+      setSubmitStatus({ type: "error", message: "There was an error submitting your application. Please try again." });
     } finally {
       setIsSubmitting(false);
     }
-  }
+  };
 
-  // This function still simulates a successful API call, as the user only asked to update the volunteer form.
   const handlePartnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true);
     try {
-      // For a real application, you would use this fetch call:
-      // const response = await fetch("/api/partnerships", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(partnerForm),
-      // })
-
-      // Simulating a successful response with a delay
       await new Promise(resolve => setTimeout(resolve, 1500));
 
       setSubmitStatus({
@@ -211,12 +249,65 @@ export default function GetInvolvedPage() {
     }
   }
 
+  const handleDonationSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const apiUrl = "http://localhost:8080/elohim-lcsd-website/api/donations";
+      
+      const selectedProject = projects.find(p => p.id.toString() === donationForm.projectId);
+      
+      const donationData = {
+        donor_name: donationForm.donorName || null,
+        donor_email: donationForm.donorEmail,
+        donor_phone: donationForm.donorPhone || null,
+        amount: donationForm.amount,
+        currency: "USD",
+        donation_type: donationForm.frequency,
+        stripe_payment_id: "mock_stripe_id_" + Math.random().toString(36).substr(2, 9),
+        project_id: donationForm.projectId !== "general" ? donationForm.projectId : null,
+        project_title: selectedProject?.title || null,
+        status: "pending",
+      };
+
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(donationData),
+      });
+
+      if (!response.ok) {
+        throw new Error("Network response was not ok");
+      }
+
+      console.log("Donation form submitted successfully.", donationData);
+      setSubmitStatus({
+        type: "success",
+        message: "Thank you for your generous donation! Your contribution will make a real difference.",
+      });
+      setDonationForm({
+        donorName: "",
+        donorEmail: "",
+        donorPhone: "",
+        amount: "50",
+        frequency: "one-time",
+        projectId: "",
+      });
+    } catch (error) {
+      console.error("Donation submission error:", error);
+      setSubmitStatus({ type: "error", message: "There was an error processing your donation. Please try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
       <Header />
 
       <main className="container mx-auto px-4 py-8 lg:py-12">
-        {/* Hero Section */}
         <div className="text-center mb-12">
           <h1 className="text-3xl lg:text-5xl font-bold text-gray-900 mb-4">Get Involved with ELOHIM-LCSD</h1>
           <p className="text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto">
@@ -224,7 +315,6 @@ export default function GetInvolvedPage() {
           </p>
         </div>
 
-        {/* Status Message */}
         {submitStatus.type && (
           <div
             className={`mb-6 p-4 rounded-lg ${
@@ -256,10 +346,8 @@ export default function GetInvolvedPage() {
             </TabsTrigger>
           </TabsList>
 
-          {/* Volunteer Tab */}
           <TabsContent value="volunteer" className="space-y-8">
             <div className="grid lg:grid-cols-2 gap-8">
-              {/* Volunteer Opportunities */}
               <div>
                 <h2 className="text-2xl lg:text-3xl font-bold mb-6">Volunteer Opportunities</h2>
                 <div className="space-y-4">
@@ -293,7 +381,6 @@ export default function GetInvolvedPage() {
                 </div>
               </div>
 
-              {/* Volunteer Application Form */}
               <div>
                 <Card>
                   <CardHeader>
@@ -397,7 +484,6 @@ export default function GetInvolvedPage() {
             </div>
           </TabsContent>
 
-          {/* Partner Tab */}
           <TabsContent value="partner" className="space-y-8">
             <div className="text-center mb-8">
               <h2 className="text-2xl lg:text-3xl font-bold mb-4">Partner With Us</h2>
@@ -405,8 +491,6 @@ export default function GetInvolvedPage() {
                 Join forces with ELOHIM-LCSD to create sustainable impact and drive positive change in communities.
               </p>
             </div>
-
-            {/* Partnership Types */}
             <div className="grid md:grid-cols-3 gap-6 mb-8">
               {partnershipTypes.map((partnership, index) => {
                 const Icon = partnership.icon
@@ -437,7 +521,6 @@ export default function GetInvolvedPage() {
               })}
             </div>
 
-            {/* Partnership Application Form */}
             <Card className="max-w-2xl mx-auto">
               <CardHeader>
                 <CardTitle className="text-xl lg:text-2xl">Partnership Inquiry</CardTitle>
@@ -564,50 +647,131 @@ export default function GetInvolvedPage() {
             </Card>
           </TabsContent>
 
-          {/* Donate Tab */}
           <TabsContent value="donate" className="space-y-8">
             <div className="text-center">
               <h2 className="text-2xl lg:text-3xl font-bold mb-4">Make a Donation</h2>
               <p className="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
                 Your generous donation helps us continue our mission of sustainable community development.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button size="lg" className="bg-green-600 hover:bg-green-700" asChild>
-                  <a href="/donate">
-                    <Heart className="w-5 h-5 mr-2" />
-                    Donate Now
-                  </a>
-                </Button>
-                <Button size="lg" variant="outline" asChild>
-                  <a href="/donate#monthly">Set Up Monthly Giving</a>
-                </Button>
-              </div>
             </div>
+            
+            <Card className="max-w-2xl mx-auto">
+              <CardHeader>
+                <CardTitle className="text-xl lg:text-2xl">Donation Details</CardTitle>
+                <CardDescription>Securely make a contribution to support our work.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleDonationSubmit} className="space-y-6">
+                  <div>
+                    <Label htmlFor="amount" className="flex items-center gap-1 mb-2">
+                      <DollarSign className="w-4 h-4 text-gray-500" />
+                      Donation Amount *
+                    </Label>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {["25", "50", "100", "250"].map((amount) => (
+                        <Button
+                          key={amount}
+                          type="button"
+                          variant={donationForm.amount === amount ? "default" : "outline"}
+                          onClick={() => setDonationForm({ ...donationForm, amount: amount })}
+                        >
+                          ${amount}
+                        </Button>
+                      ))}
+                    </div>
+                    <Input
+                      id="amount"
+                      type="number"
+                      value={donationForm.amount}
+                      onChange={(e) => setDonationForm({ ...donationForm, amount: e.target.value })}
+                      placeholder="Enter a custom amount"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="frequency" className="mb-1">Donation Frequency</Label>
+                    <Select
+                      value={donationForm.frequency}
+                      onValueChange={(value) => setDonationForm({ ...donationForm, frequency: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select frequency" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="one-time">One-Time Donation</SelectItem>
+                        <SelectItem value="monthly">Monthly Donation</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="project-select" className="mb-1">Select a Project (Optional)</Label>
+                    <Select
+                      value={donationForm.projectId}
+                      onValueChange={(value) => setDonationForm({ ...donationForm, projectId: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a project" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {projectsLoading ? (
+                          <div className="px-4 py-2 text-gray-500">Loading projects...</div>
+                        ) : (
+                          <>
+                            {projects.map(project => (
+                              <SelectItem key={project.id} value={project.id.toString()}>
+                                {project.title}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-            {/* Impact Stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-8">
-              <div className="text-center p-4 lg:p-6 bg-white rounded-lg shadow-sm">
-                <div className="text-2xl lg:text-3xl font-bold text-green-600">2,500+</div>
-                <div className="text-sm lg:text-base text-gray-600">Lives Impacted</div>
-              </div>
-              <div className="text-center p-4 lg:p-6 bg-white rounded-lg shadow-sm">
-                <div className="text-2xl lg:text-3xl font-bold text-green-600">45</div>
-                <div className="text-sm lg:text-base text-gray-600">Projects Completed</div>
-              </div>
-              <div className="text-center p-4 lg:p-6 bg-white rounded-lg shadow-sm">
-                <div className="text-2xl lg:text-3xl font-bold text-green-600">12</div>
-                <div className="text-sm lg:text-base text-gray-600">Communities Served</div>
-              </div>
-              <div className="text-center p-4 lg:p-6 bg-white rounded-lg shadow-sm">
-                <div className="text-2xl lg:text-3xl font-bold text-green-600">98%</div>
-                <div className="text-sm lg:text-base text-gray-600">Funds to Programs</div>
-              </div>
-            </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="donorName">Full Name</Label>
+                      <Input
+                        id="donorName"
+                        value={donationForm.donorName}
+                        onChange={(e) => setDonationForm({ ...donationForm, donorName: e.target.value })}
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="donorEmail">Email Address *</Label>
+                      <Input
+                        id="donorEmail"
+                        type="email"
+                        value={donationForm.donorEmail}
+                        onChange={(e) => setDonationForm({ ...donationForm, donorEmail: e.target.value })}
+                        required
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="donorPhone">Phone Number</Label>
+                      <Input
+                        id="donorPhone"
+                        value={donationForm.donorPhone}
+                        onChange={(e) => setDonationForm({ ...donationForm, donorPhone: e.target.value })}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit" className="w-full bg-green-600 hover:bg-green-700" disabled={isSubmitting}>
+                    {isSubmitting ? "Processing..." : "Donate Now"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </main>
 
       <Footer />
     </div>
-  )
+  );
 }

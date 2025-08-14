@@ -38,7 +38,7 @@ export default function ResourcesPage() {
 
   const fetchResources = async () => {
     try {
-      const response = await fetch("http://localhost:8080/resources")
+      const response = await fetch("http://localhost:8080/elohim-lcsd-website/api/resources")
       const data = await response.json()
       setResources(data)
     } catch (error) {

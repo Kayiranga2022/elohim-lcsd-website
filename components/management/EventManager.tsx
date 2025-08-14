@@ -50,6 +50,7 @@ interface IconProps {
   className?: string;
 }
 
+// Updated Event interface to match the backend structure
 interface Event {
   id: number;
   title: string;
@@ -59,6 +60,9 @@ interface Event {
   image: string;
   created_at: string;
 }
+
+// The base URL for your API endpoints. This is derived from your server.php file.
+const API_BASE_URL = "http://localhost:8080/elohim-lcsd-website/api/events";
 
 // Mocking shadcn/ui components for a self-contained example
 const Button: React.FC<ButtonProps> = ({ children, onClick, variant = "default", className = "", size = "md", type = "button" }) => (
@@ -122,7 +126,6 @@ const Badge: React.FC<CardProps> = ({ children, className = "" }) => (
   </span>
 );
 
-// Mocking a Dialog component for a self-contained example
 const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children }) => {
   if (!open) return null;
   return (
@@ -144,66 +147,13 @@ const DialogTitle: React.FC<CardProps> = ({ children }) => <h2 className="text-x
 const DialogDescription: React.FC<CardProps> = ({ children }) => <p className="text-gray-600">{children}</p>;
 const DialogFooter: React.FC<CardProps> = ({ children }) => <div className="mt-4 flex justify-end space-x-2">{children}</div>;
 
-
-// Mocking lucide-react icons
 const Calendar: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
 const MapPin: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>;
 const Clock: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
-const Users: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
-const Search: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
 const Plus: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
 const Edit: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>;
 const Trash2: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>;
 const Download: React.FC<IconProps> = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
-
-// Mock data to replace the API call
-const MOCK_EVENTS: Event[] = [
-  {
-    id: 1,
-    title: "Community Cleanup Day",
-    description: "Join us in making our neighborhood a cleaner, greener place! We will provide all the necessary tools and gloves. Families and individuals of all ages are welcome.",
-    event_date: "2025-10-26T10:00",
-    location: "Central Park",
-    image: "https://placehold.co/600x400/86efac/ffffff?text=Cleanup+Day",
-    created_at: "2024-08-01T10:00:00Z",
-  },
-  {
-    id: 2,
-    title: "Annual Charity Run",
-    description: "Participate in our annual 5k charity run to raise funds for local schools. Whether you're a seasoned runner or just starting, this is a great way to support our community.",
-    event_date: "2025-11-15T08:30",
-    location: "City Stadium",
-    image: "https://placehold.co/600x400/93c5fd/ffffff?text=Charity+Run",
-    created_at: "2024-08-01T10:00:00Z",
-  },
-  {
-    id: 3,
-    title: "Tech Workshop for Kids",
-    description: "An engaging and interactive workshop designed to introduce children to the basics of coding and robotics. No prior experience is needed, just a curious mind!",
-    event_date: "2025-01-20T14:00",
-    location: "Community Library",
-    image: "https://placehold.co/600x400/fde047/000000?text=Tech+Workshop",
-    created_at: "2024-08-01T10:00:00Z",
-  },
-  {
-    id: 4,
-    title: "Summer BBQ",
-    description: "A fun and casual gathering for all community members to enjoy food, games, and great company. Bring a dish to share and your best stories!",
-    event_date: "2024-07-15T12:00",
-    location: "Oakwood Park",
-    image: "https://placehold.co/600x400/fcd34d/000000?text=Summer+BBQ",
-    created_at: "2024-08-01T10:00:00Z",
-  },
-  {
-    id: 5,
-    title: "Spring Fair",
-    description: "Our annual Spring Fair with local vendors, food trucks, and live music. A perfect day out for the whole family.",
-    event_date: "2024-05-10T09:00",
-    location: "Town Square",
-    image: "https://placehold.co/600x400/6ee7b7/000000?text=Spring+Fair",
-    created_at: "2024-08-01T10:00:00Z",
-  },
-];
 
 interface EventCardProps {
   event: Event;
@@ -242,7 +192,7 @@ const EventCard: React.FC<EventCardProps> = ({ event, isUpcoming, onEdit, onDele
             <CardDescription className="line-clamp-3">{event.description}</CardDescription>
           </div>
           <div className="flex space-x-1">
-            <Button variant="ghost" size="sm" onClick={() => {/* Mock export RSVPs */}}>
+            <Button variant="ghost" size="sm" onClick={() => {}}>
               <Download />
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onEdit(event)}>
@@ -301,14 +251,27 @@ export default function App() {
     image: "",
   });
 
-  // Effect to simulate fetching data on component mount
-  useEffect(() => {
-    // Simulate API call with a delay
-    const timer = setTimeout(() => {
-      setEvents(MOCK_EVENTS);
+  // Function to fetch all events from the API
+  const fetchEvents = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(API_BASE_URL);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      setEvents(data);
+    } catch (error) {
+      console.error("Failed to fetch events:", error);
+      // In a real app, you would show a user-facing error message here
+    } finally {
       setLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
+    }
+  };
+
+  // useEffect to fetch data on component mount
+  useEffect(() => {
+    fetchEvents();
   }, []);
 
   // Filter and sort events based on search term
@@ -319,7 +282,8 @@ export default function App() {
     setFormData({
       title: event.title,
       description: event.description,
-      event_date: event.event_date.slice(0, 16),
+      // The backend returns a full datetime string, so we slice it to fit the input type
+      event_date: event.event_date ? event.event_date.slice(0, 16) : '',
       location: event.location,
       image: event.image,
     });
@@ -331,30 +295,70 @@ export default function App() {
     setShowDeleteDialog(true);
   };
 
-  const confirmDelete = () => {
-    setEvents(events.filter(event => event.id !== eventToDelete));
-    setShowDeleteDialog(false);
-    setEventToDelete(null);
+  const confirmDelete = async () => {
+    if (eventToDelete !== null) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/${eventToDelete}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          throw new Error("Failed to delete event");
+        }
+        console.log("Event deleted successfully!");
+        setShowDeleteDialog(false);
+        setEventToDelete(null);
+        // Re-fetch events to update the UI
+        fetchEvents();
+      } catch (error) {
+        console.error("Error deleting event:", error);
+      }
+    }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingEvent) {
-      // Update existing event
-      setEvents(events.map(event =>
-        event.id === editingEvent.id ? { ...event, ...formData, created_at: new Date().toISOString() } : event
-      ));
-    } else {
-      // Add new event
-      const newEvent = {
-        ...formData,
-        id: events.length > 0 ? Math.max(...events.map(e => e.id)) + 1 : 1,
-        created_at: new Date().toISOString(),
-      };
-      setEvents([...events, newEvent]);
+    setLoading(true);
+
+    const eventData = {
+      ...formData,
+      // Ensure event_date is in the correct format for the backend
+      event_date: new Date(formData.event_date).toISOString().slice(0, 19).replace('T', ' '),
+    };
+
+    try {
+      if (editingEvent) {
+        // Update existing event
+        const response = await fetch(`${API_BASE_URL}/${editingEvent.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(eventData),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to update event");
+        }
+        console.log("Event updated successfully!");
+      } else {
+        // Add new event
+        const response = await fetch(API_BASE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(eventData),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to create new event");
+        }
+        console.log("Event created successfully!");
+      }
+      setDialogOpen(false);
+      resetForm();
+      // Re-fetch events to update the UI
+      fetchEvents();
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      setLoading(false);
     }
-    setDialogOpen(false);
-    resetForm();
   };
 
   const resetForm = () => {
@@ -377,13 +381,20 @@ export default function App() {
             <h2 className="text-2xl font-bold text-gray-900">Events Manager</h2>
             <p className="text-gray-600">Manage upcoming and past events</p>
           </div>
+
+          <Button
+            onClick={() => {
+              setDialogOpen(true);
+              setEditingEvent(null);
+              setFormData({ title: "", description: "", event_date: "", location: "", image: "" });
+            }}
+            className="flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Add New Event
+          </Button>
+
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger>
-              <Button onClick={() => { setDialogOpen(true); resetForm(); }}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add News
-              </Button>
-            </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{editingEvent ? "Edit Event" : "Add New Event"}</DialogTitle>

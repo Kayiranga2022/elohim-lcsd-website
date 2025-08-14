@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 
 interface DashboardStats {
   projects: { total: number; active: number; completed: number };
-  events: { total: number; upcoming: number; total: number };
+  events: { total: number; upcoming: number }; // Corrected line
   news: { total: number; published: number };
   gallery: { total: number };
   resources: { total: number };

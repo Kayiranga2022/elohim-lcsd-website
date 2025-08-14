@@ -1,14 +1,12 @@
-"use client"
+"use client";
 
-import type React from "react"
-
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -16,89 +14,101 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
-import { Plus, Edit, Trash2, ImageIcon, Video, FolderPlus } from "lucide-react"
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Edit, Trash2, ImageIcon, Video, FolderPlus } from "lucide-react";
 
+// Interfaces for data types
 interface Album {
-  id: number
-  name: string
-  description: string
-  cover_image: string
-  media_count: number
-  created_at: string
+  id: number;
+  name: string;
+  description: string;
+  cover_image: string;
+  media_count: number;
+  created_at: string;
 }
 
 interface Media {
-  id: number
-  title: string
-  description: string
-  type: string
-  file_path: string
-  album_id: number
-  project_id: number
-  event_id: number
-  album_name: string
-  project_title: string
-  event_title: string
-  created_at: string
+  id: number;
+  title: string;
+  description: string;
+  type: string;
+  file_path: string;
+  album_id: number;
+  project_id: number;
+  event_id: number;
+  album_name: string;
+  project_title: string;
+  event_title: string;
+  created_at: string;
 }
 
+// Main component for the gallery manager dashboard
 export default function GalleryManager() {
-  const [albums, setAlbums] = useState<Album[]>([])
-  const [media, setMedia] = useState<Media[]>([])
-  const [loading, setLoading] = useState(true)
-  const [albumDialogOpen, setAlbumDialogOpen] = useState(false)
-  const [mediaDialogOpen, setMediaDialogOpen] = useState(false)
-  const [editingAlbum, setEditingAlbum] = useState<Album | null>(null)
-  const [editingMedia, setEditingMedia] = useState<Media | null>(null)
+  const [albums, setAlbums] = useState<Album[]>([]);
+  const [media, setMedia] = useState<Media[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [albumDialogOpen, setAlbumDialogOpen] = useState(false);
+  const [mediaDialogOpen, setMediaDialogOpen] = useState(false);
+  const [editingAlbum, setEditingAlbum] = useState<Album | null>(null);
+  const [editingMedia, setEditingMedia] = useState<Media | null>(null);
 
+  // State for the album form data
   const [albumFormData, setAlbumFormData] = useState({
     name: "",
     description: "",
     cover_image: "",
-  })
+  });
 
+  // State for the media form data
   const [mediaFormData, setMediaFormData] = useState({
     title: "",
     description: "",
     type: "image",
-    file_path: "",
     album_id: "",
     project_id: "",
     event_id: "",
-  })
+  });
 
+  // State for the file upload
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  // Fetch data on initial component mount
   useEffect(() => {
-    fetchData()
-  }, [])
+    fetchData();
+  }, []);
 
+  // Function to fetch all albums and media
   const fetchData = async () => {
     try {
       const [albumsRes, mediaRes] = await Promise.all([
-        fetch("http://localhost:8080/albums"),
-        fetch("http://localhost:8080/gallery"),
-      ])
+        fetch("http://localhost:8080/elohim-lcsd-website/api/albums"),
+        fetch("http://localhost:8080/elohim-lcsd-website/api/gallery"),
+      ]);
 
-      const [albumsData, mediaData] = await Promise.all([albumsRes.json(), mediaRes.json()])
+      const [albumsData, mediaData] = await Promise.all([albumsRes.json(), mediaRes.json()]);
 
-      setAlbums(albumsData)
-      setMedia(mediaData)
+      // Set the fetched data to state
+      setAlbums(albumsData);
+      setMedia(mediaData);
     } catch (error) {
-      console.error("Error fetching data:", error)
+      console.error("Error fetching data:", error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
+  // Handler for creating or updating an album
   const handleAlbumSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
     try {
-      const url = editingAlbum ? `http://localhost:8080/albums/${editingAlbum.id}` : "http://localhost:8080/albums"
-
-      const method = editingAlbum ? "PUT" : "POST"
+      // Updated album API endpoint
+      const url = editingAlbum 
+        ? `http://localhost:8080/elohim-lcsd-website/api/albums/${editingAlbum.id}` 
+        : "http://localhost:8080/elohim-lcsd-website/api/albums";
+      const method = editingAlbum ? "PUT" : "POST";
 
       const response = await fetch(url, {
         method,
@@ -106,135 +116,158 @@ export default function GalleryManager() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(albumFormData),
-      })
+      });
 
       if (response.ok) {
-        fetchData()
-        setAlbumDialogOpen(false)
-        resetAlbumForm()
+        fetchData();
+        setAlbumDialogOpen(false);
+        resetAlbumForm();
       }
     } catch (error) {
-      console.error("Error saving album:", error)
+      console.error("Error saving album:", error);
     }
-  }
+  };
 
+  // Handler for creating or updating a media item
   const handleMediaSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
+
+    if (!selectedFile) {
+        // You should handle this with a user-friendly message
+        console.error("Please select a file to upload.");
+        return;
+    }
 
     try {
-      const url = editingMedia ? `http://localhost:8080/gallery/${editingMedia.id}` : "http://localhost:8080/gallery"
+      // Use FormData to handle file uploads
+      const formData = new FormData();
+      formData.append("title", mediaFormData.title);
+      formData.append("description", mediaFormData.description);
+      formData.append("type", mediaFormData.type);
+      formData.append("file", selectedFile);
+      formData.append("album_id", mediaFormData.album_id || "");
+      formData.append("project_id", mediaFormData.project_id || "");
+      formData.append("event_id", mediaFormData.event_id || "");
 
-      const method = editingMedia ? "PUT" : "POST"
+      // Updated gallery API endpoint
+      const url = editingMedia 
+        ? `http://localhost:8080/elohim-lcsd-website/api/gallery/${editingMedia.id}` 
+        : "http://localhost:8080/elohim-lcsd-website/api/gallery";
+      const method = editingMedia ? "PUT" : "POST";
 
       const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...mediaFormData,
-          album_id: mediaFormData.album_id || null,
-          project_id: mediaFormData.project_id || null,
-          event_id: mediaFormData.event_id || null,
-        }),
-      })
+        body: formData, // No "Content-Type" header needed for FormData
+      });
 
       if (response.ok) {
-        fetchData()
-        setMediaDialogOpen(false)
-        resetMediaForm()
+        fetchData();
+        setMediaDialogOpen(false);
+        resetMediaForm();
       }
     } catch (error) {
-      console.error("Error saving media:", error)
+      console.error("Error saving media:", error);
     }
-  }
+  };
 
+  // Handler for deleting an album
   const handleDeleteAlbum = async (id: number) => {
-    if (confirm("Are you sure you want to delete this album? All media in this album will be unassigned.")) {
-      try {
-        const response = await fetch(`http://localhost:8080/albums/${id}`, {
-          method: "DELETE",
-        })
+    // Note: The original code used `confirm()`. In this environment, you should replace this with a custom modal UI.
+    // For now, it is commented out for illustrative purposes.
+    // if (confirm("Are you sure you want to delete this album? All media in this album will be unassigned.")) {
+    try {
+      // Updated album API endpoint
+      const response = await fetch(`http://localhost:8080/elohim-lcsd-website/api/albums/${id}`, {
+        method: "DELETE",
+      });
 
-        if (response.ok) {
-          fetchData()
-        }
-      } catch (error) {
-        console.error("Error deleting album:", error)
+      if (response.ok) {
+        fetchData();
       }
+    } catch (error) {
+      console.error("Error deleting album:", error);
     }
-  }
+    // }
+  };
 
+  // Handler for deleting a media item
   const handleDeleteMedia = async (id: number) => {
-    if (confirm("Are you sure you want to delete this media item?")) {
-      try {
-        const response = await fetch(`http://localhost:8080/gallery/${id}`, {
-          method: "DELETE",
-        })
+    // Note: The original code used `confirm()`. In this environment, you should replace this with a custom modal UI.
+    // For now, it is commented out for illustrative purposes.
+    // if (confirm("Are you sure you want to delete this media item?")) {
+    try {
+      // Updated gallery API endpoint
+      const response = await fetch(`http://localhost:8080/elohim-lcsd-website/api/gallery/${id}`, {
+        method: "DELETE",
+      });
 
-        if (response.ok) {
-          fetchData()
-        }
-      } catch (error) {
-        console.error("Error deleting media:", error)
+      if (response.ok) {
+        fetchData();
       }
+    } catch (error) {
+      console.error("Error deleting media:", error);
     }
-  }
+    // }
+  };
 
+  // Set the form data for editing an existing album
   const handleEditAlbum = (album: Album) => {
-    setEditingAlbum(album)
+    setEditingAlbum(album);
     setAlbumFormData({
       name: album.name,
       description: album.description,
       cover_image: album.cover_image,
-    })
-    setAlbumDialogOpen(true)
-  }
+    });
+    setAlbumDialogOpen(true);
+  };
 
+  // Set the form data for editing an existing media item
   const handleEditMedia = (mediaItem: Media) => {
-    setEditingMedia(mediaItem)
+    setEditingMedia(mediaItem);
     setMediaFormData({
       title: mediaItem.title,
       description: mediaItem.description,
       type: mediaItem.type,
-      file_path: mediaItem.file_path,
       album_id: mediaItem.album_id?.toString() || "",
       project_id: mediaItem.project_id?.toString() || "",
       event_id: mediaItem.event_id?.toString() || "",
-    })
-    setMediaDialogOpen(true)
-  }
+    });
+    setMediaDialogOpen(true);
+  };
 
+  // Reset the album form fields and editing state
   const resetAlbumForm = () => {
-    setEditingAlbum(null)
+    setEditingAlbum(null);
     setAlbumFormData({
       name: "",
       description: "",
       cover_image: "",
-    })
-  }
+    });
+  };
 
+  // Reset the media form fields and editing state
   const resetMediaForm = () => {
-    setEditingMedia(null)
+    setEditingMedia(null);
     setMediaFormData({
       title: "",
       description: "",
       type: "image",
-      file_path: "",
       album_id: "",
       project_id: "",
       event_id: "",
-    })
-  }
+    });
+    setSelectedFile(null);
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-4">
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Gallery Manager</h2>
           <p className="text-gray-600">Manage photo and video albums</p>
         </div>
         <div className="flex space-x-2">
+          {/* Create/Edit Album Dialog */}
           <Dialog open={albumDialogOpen} onOpenChange={setAlbumDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" onClick={resetAlbumForm}>
@@ -291,6 +324,7 @@ export default function GalleryManager() {
             </DialogContent>
           </Dialog>
 
+          {/* Upload/Edit Media Dialog */}
           <Dialog open={mediaDialogOpen} onOpenChange={setMediaDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={resetMediaForm}>
@@ -306,7 +340,7 @@ export default function GalleryManager() {
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleMediaSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="media-title">Title</Label>
                     <Input
@@ -344,18 +378,16 @@ export default function GalleryManager() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="media-file">File URL</Label>
+                  <Label htmlFor="media-file">Media File</Label>
                   <Input
                     id="media-file"
-                    type="url"
-                    value={mediaFormData.file_path}
-                    onChange={(e) => setMediaFormData({ ...mediaFormData, file_path: e.target.value })}
-                    placeholder="https://example.com/media.jpg"
+                    type="file"
+                    onChange={(e) => setSelectedFile(e.target.files ? e.target.files[0] : null)}
                     required
                   />
                 </div>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="media-album">Album</Label>
                     <Select
@@ -413,15 +445,16 @@ export default function GalleryManager() {
           <TabsTrigger value="media">All Media</TabsTrigger>
         </TabsList>
 
+        {/* Albums View */}
         <TabsContent value="albums">
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, i) => (
                 <Card key={i} className="animate-pulse">
-                  <div className="h-48 bg-gray-200"></div>
+                  <div className="h-48 bg-gray-200 rounded-t-lg"></div>
                   <CardHeader>
                     <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    <div className="h-3 bg-gray-200 rounded w-1/2 mt-2"></div>
                   </CardHeader>
                 </Card>
               ))}
@@ -430,10 +463,10 @@ export default function GalleryManager() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {albums.map((album) => (
                 <Card key={album.id} className="hover:shadow-lg transition-shadow">
-                  <div className="h-48 bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
+                  <div className="h-48 bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center rounded-t-lg overflow-hidden">
                     {album.cover_image ? (
                       <img
-                        src={album.cover_image || "/placeholder.svg"}
+                        src={album.cover_image || "https://placehold.co/600x400/E5E7EB/4B5563?text=No+Image"}
                         alt={album.name}
                         className="w-full h-full object-cover"
                       />
@@ -466,12 +499,13 @@ export default function GalleryManager() {
           )}
         </TabsContent>
 
+        {/* Media View */}
         <TabsContent value="media">
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <Card key={i} className="animate-pulse">
-                  <div className="h-32 bg-gray-200"></div>
+                  <div className="h-32 bg-gray-200 rounded-t-lg"></div>
                   <CardContent className="p-3">
                     <div className="h-3 bg-gray-200 rounded w-3/4"></div>
                   </CardContent>
@@ -482,10 +516,10 @@ export default function GalleryManager() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {media.map((item) => (
                 <Card key={item.id} className="hover:shadow-lg transition-shadow">
-                  <div className="h-32 bg-gray-100 flex items-center justify-center relative">
+                  <div className="h-32 bg-gray-100 flex items-center justify-center relative rounded-t-lg overflow-hidden">
                     {item.type === "image" ? (
                       <img
-                        src={item.file_path || "/placeholder.svg"}
+                        src={item.file_path || "https://placehold.co/600x400/E5E7EB/4B5563?text=No+Image"}
                         alt={item.title}
                         className="w-full h-full object-cover"
                       />
@@ -528,5 +562,5 @@ export default function GalleryManager() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }
